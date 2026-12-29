@@ -3,6 +3,10 @@
 Turn-by-turn directions from **Google Maps** and **A Better Routeplanner** on a cheap head-up display,
 while the iPhone stays on wireless CarPlay.
 
+| On the head-up display | At the same moment in CarPlay (ABRP, map blurred) |
+|---|---|
+| ![The HUD shows a right turn in 200 m with the street name, 2.0 km and 4 minutes left](docs/images/hud.jpg) | ![CarPlay shows the same right turn in 200 m](docs/images/carplay.jpg) |
+
 ```
 iPhone ──(wireless CarPlay, 5 GHz)──► CarPlay dongle ──(USB)──► car screen, as before
    │ Bluetooth: notifications              │ 5 GHz Wi-Fi: directions
@@ -37,10 +41,14 @@ passes them on to an ESP32, which translates them for the HUD. More in
 |---|---|
 | CarPlay dongle | Carlinkit "Calin Mini Ultra" (chip Ingenic X1600EN, 16 MB flash), firmware `202610131040CA` |
 | Head-up display | "C1 Navigation" type, used with the WiiYii app; its Bluetooth name starts with `WYHUD` |
-| ESP32-C5 board | chip revision 1.0 or later. It must be a C5: the dongle's Wi-Fi is 5 GHz only, and the usual ESP32 boards have only 2.4 GHz |
+| ESP32-C5 board | ours says `ESP32-C5-N16R8` (16 MB flash); chip revision 1.0 or later. It must be a C5: the dongle's Wi-Fi is 5 GHz only, and the usual ESP32 boards have only 2.4 GHz |
 | Power | 5 V USB for the ESP32 in the car |
 | iPhone | tested with iOS 27.2 |
 | Linux PC | for flashing; other systems are not tested |
+
+| The dongle in the CarPlay USB port | The ESP32-C5, only powered over USB |
+|---|---|
+| ![Small purple dongle in the USB port of the car](docs/images/dongle-in-car.jpg) | ![ESP32-C5 board on the centre console, cable in the port marked UART](docs/images/esp32-c5.jpg) |
 
 ## Build it
 

@@ -8,7 +8,7 @@ You need Linux, Python 3.12 or later, `pipx`, `7z`, `curl`, `nc` and [ESP-IDF 5.
 
 ## 1. The HUD box
 
-Plug the ESP32-C5 into the PC, at the port marked UART.
+Plug the ESP32-C5 into the PC, at the port marked UART ([photo](images/esp32-c5.jpg), left port).
 
 ```bash
 . ~/esp/esp-idf/export.sh
@@ -42,6 +42,10 @@ curl http://192.168.50.100/cgi-bin/getversion.cgi
 The answer must contain `202610131040CA`. **Any other version: stop here** and read
 [other-firmware.md](other-firmware.md). Don't share the full answer, it can contain a serial number. Never accept an
 online update of the dongle later on: it would remove the add-on or change the version.
+
+You don't have to open the dongle. This is only to show what is inside ours, an Ingenic X1600EN:
+
+<img src="images/dongle-chip.jpg" alt="Opened dongle with the Ingenic X1600EN chip" width="350">
 
 ## 3. Backup and patch
 
