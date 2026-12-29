@@ -1,0 +1,2 @@
+# ESP32-C5: Wi-Fi to the dongle as well, so the app needs more than 1 MB
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

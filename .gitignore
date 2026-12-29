@@ -1,0 +1,11 @@
+build/
+__pycache__/
+venv/
+sdkconfig
+sdkconfig.old
+managed_components/
+# never publish: firmware, backups and logs hold private data
+*.bin
+*.zip
+*.log
+*.pcap

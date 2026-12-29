@@ -1,0 +1,19 @@
+menu "HUD box"
+
+    config HUD_NAME
+        string "Bluetooth name shown on the iPhone"
+        default "CarPlay HUD"
+
+    config HUD_GERMAN
+        bool "German texts on the HUD"
+        default n
+
+    config HUD_CAMERA_WARNINGS
+        bool "Show speed camera warnings from Blitzer.de"
+        default n
+        help
+            The warnings come from the app's notifications on the iPhone. Using such warnings while
+            driving is forbidden in some countries, for example in Germany. Check the law where you
+            drive before you turn this on.
+
+endmenu

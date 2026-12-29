@@ -1,0 +1,23 @@
+# For every chip. What only one of them needs is in sdkconfig.defaults.<chip>.
+
+# Bluetooth LE only, NimBLE host. Bonds (the iPhone pairing) are kept in NVS.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+
+# Peripheral for the iPhone (ANCS) and central for the HUD at the same time
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
+CONFIG_BT_NIMBLE_SM_SC=y
+
+# Larger MTU so ANCS answers arrive in fewer packets
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=185
+
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+
+# 1 ms ticks: the HUD link waits 15 ms and 50 ms between writes
+CONFIG_FREERTOS_HZ=1000

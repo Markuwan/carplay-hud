@@ -1,0 +1,22 @@
+#!/bin/sh
+# Starts the original program with the route guidance add-on and its helper, which passes the turns on
+# to the head-up display box. The dongle's own start script runs this file from /tmp/bin.
+# Safety switch: after 8 starts in a row that lasted less than a minute, the original runs alone. A
+# full minute sets the count back, also without the add-on, so the next start tries it again. Not
+# fewer than 8: the car often gives power for only 11 s before the real start.
+n=$(cat /usr/data/lib/starts 2>/dev/null)
+case "$n" in [0-9]) ;; *) n=0 ;; esac
+sh -c 'sleep 60; echo 0 > /usr/data/lib/starts; sync' > /dev/null 2>&1 &
+if [ "$n" -ge 8 ]; then
+	exec /usr/bin/sdDongle
+fi
+echo $((n + 1)) > /usr/data/lib/starts
+sync
+# The helper's status stays in RAM. Mounting it over an empty file puts it into the log download; a
+# link would break that download after a power cut.
+: > /tmp/hudlinkd.txt
+: > /usr/data/log/hudlinkd.txt
+mount -o bind /tmp/hudlinkd.txt /usr/data/log/hudlinkd.txt
+cp /usr/data/lib/hudlinkd /tmp/bin/ && /tmp/bin/hudlinkd /tmp/hudlink 7200 /tmp/hudlinkd.txt > /dev/null 2>&1 &
+export LD_PRELOAD=/tmp/lib/libhudlog.so
+exec /usr/bin/sdDongle
