@@ -30,9 +30,19 @@ static int contains_nocase(const char *s, const char *word)
     return 0;
 }
 
-static int is_blitzer(const struct ancs_notif *n)
+int hudalert_is_blitzer(const struct ancs_notif *n)
 {
     return contains_nocase(n->app_id, "blitzer");
+}
+
+// "Blitzer-Anhänger" (a camera in a trailer), however it is joined or the ä is encoded.
+static int is_trailer(const char *s, size_t len)
+{
+    char f[40];
+    if (len >= sizeof(f)) return 0;
+    memcpy(f, s, len);
+    f[len] = 0;
+    return contains_nocase(f, "blitzer") && contains_nocase(f, "anh") && contains_nocase(f, "nger");
 }
 
 #ifdef CONFIG_HUD_CAMERA_WARNINGS
@@ -96,6 +106,7 @@ static int blitzer_parse(const char *msg, char *text, size_t cap, uint32_t *mete
         // Short names so "Blitzer 50 km/h" fits the 20 characters of the HUD.
         if (n == 14 && strncmp(f, "Fester Blitzer", 14) == 0) f = "Blitzer", n = 7;
         if (n == 15 && strncmp(f, "Mobiler Blitzer", 15) == 0) f = "Mobil", n = 5;
+        if (is_trailer(f, n)) f = "Blitzer-Anh", n = 11;  // fits with "100 km/h"
         if (field_meters(f, n, meters)) {
             found = 1;
         } else if (n && len + n + 2 <= cap) {
@@ -112,7 +123,7 @@ uint32_t hudalert_camera_m(const struct ancs_notif *n)
 {
     char text[ANCS_MESSAGE_MAX + 1];
     uint32_t meters = 0;
-    if (!CAMERA_WARNINGS || !is_blitzer(n)) return 0;
+    if (!CAMERA_WARNINGS || !hudalert_is_blitzer(n)) return 0;
     return blitzer_parse(n->message[0] ? n->message : n->title, text, sizeof(text), &meters)
                ? meters
                : 0;
@@ -126,7 +137,7 @@ int hudalert_text(uint8_t category, const struct ancs_notif *n, char *out, size_
     if (strcmp(n->app_id, "io.robbie.HomeAssistant") == 0) {
         prefix = "";  // the title is chosen in Home Assistant, show it as it is
         if (!n->title[0]) text = n->message;
-    } else if (is_blitzer(n)) {
+    } else if (hudalert_is_blitzer(n)) {
         if (!CAMERA_WARNINGS) return 0;
         // Status notice on app start, not a warning (seen 2026-12-08).
         if (equals_nocase(n->title, "App aktiv") || equals_nocase(n->title, "App active")) return 0;
@@ -156,7 +167,7 @@ int hudalert_text(uint8_t category, const struct ancs_notif *n, char *out, size_
 
 uint32_t hudalert_show_ms(uint8_t category, const struct ancs_notif *n)
 {
-    if (category != ANCS_CAT_INCOMING_CALL && !is_blitzer(n)) return SHOW_MS;
+    if (category != ANCS_CAT_INCOMING_CALL && !hudalert_is_blitzer(n)) return SHOW_MS;
     uint32_t m = hudalert_camera_m(n);
     // 8 m/s and 5 s on top
     return m && m < (SHOW_MAX_MS - 5000) / 125 ? m * 125 + 5000 : SHOW_MAX_MS;

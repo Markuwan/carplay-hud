@@ -24,8 +24,8 @@ struct hudnav_lane {
 // driving_side picks the U-turn direction.
 uint16_t hudnav_icon(uint8_t maneuver_type, uint8_t driving_side);
 
-// What to write before the road name when the arrow alone misleads: the HUD draws every kind of left
-// as a full left turn. "" if nothing.
+// What to write before the road name when the arrow alone misleads, "" if nothing: the HUD has no
+// slight left (shown as straight) and no keep left (shown as a full left turn).
 const char *hudnav_hint(uint8_t t);
 
 // Roundabout exit number 1-19 for ManeuverType 28-46, else 0.

@@ -9,6 +9,7 @@
 //   route                     real route from the CarPlay dongle (the default)
 //   demo on | demo off        demo route on or off (off: manual frames are repeated)
 //   wifi NAME PASSWORD        Wi-Fi of the CarPlay dongle, stored on the board
+//   record                    print what the recorder kept (main/recorder.h)
 //   help
 #pragma once
 
@@ -24,6 +25,7 @@ enum {
     HUDCMD_ROUTE,
     HUDCMD_WIFI,      // name and password
     HUDCMD_BLITZER,   // arg: the message, "" to remove the fake notification
+    HUDCMD_RECORD,
     HUDCMD_HELP,
 };
 

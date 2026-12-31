@@ -6,7 +6,7 @@
 uint16_t hudnav_icon(uint8_t t, uint8_t driving_side)
 {
     switch (t) {
-    case 1: case 13: case 20: case 22: case 49: case 52:
+    case 1: case 13: case 20: case 22: case 52:
         return WYHUD_ICON_LEFT;
     case 2: case 21:
         return WYHUD_ICON_RIGHT;
@@ -25,7 +25,8 @@ uint16_t hudnav_icon(uint8_t t, uint8_t driving_side)
     case 10: case 12: case 24: case 25: case 27:
         return WYHUD_ICON_ARRIVE;
     default:
-        // 5 continue, 11 proceed to route, roundabouts (no HUD symbol), ferries, unknown
+        // 5 continue, 11 proceed to route, roundabouts and 49 slight left (no HUD symbol, the text
+        // line says it), ferries, unknown
         return WYHUD_ICON_STRAIGHT;
     }
 }
@@ -33,8 +34,7 @@ uint16_t hudnav_icon(uint8_t t, uint8_t driving_side)
 const char *hudnav_hint(uint8_t t)
 {
     switch (t) {
-    case 49: return TXT_SLIGHT_LEFT;
-    case 13: case 22: case 52: return TXT_KEEP_LEFT;
+    case 13: case 22: case 49: case 52: return TXT_BEAR_LEFT;
     default: return "";
     }
 }

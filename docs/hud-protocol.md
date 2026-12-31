@@ -8,7 +8,9 @@ differ from the names given there.
 
 - Service `0xFEE9`, write characteristic `d44bc439-abfd-45a2-b575-925416129600`, write without response. No
   pairing. The HUD takes one connection.
-- Packets go out in pieces of (MTU − 3) bytes, 50 ms apart, with 15 ms after each packet. We ask for an MTU of 80.
+- Packets go out in pieces of (MTU − 3) bytes, 50 ms apart. We ask for an MTU of 80.
+- After each packet we wait 100 ms. ClearHUD waits 15 ms, but then our HUD often missed the camera packet that came
+  right after a text.
 - Everything is sent again every 2 s while a route is active.
 - Packet: `^` + base64(frame) + `$`.
   Frame: `31 30 | sum_hi sum_lo | 07 | cmd | payload`. The sum is the 16-bit total of all frame bytes except the
@@ -25,7 +27,7 @@ differ from the names given there.
 We know no command for the speed or a speed limit. The large "0 KM/H" comes from the HUD itself.
 
 The text has no ä, ö, ß or Polish letters, so the firmware spells them out (ä → ae, ß → ss, ł → l). Arrow characters
-don't show either.
+and the backslash don't show either.
 
 ## Turn symbols
 
@@ -59,8 +61,8 @@ Kinds: 0 straight; 1 and 11 left; 3, 8, 12 and 14 right; 5 U-turn; the others up
 | Turn type from the iPhone (iAP2 ManeuverType) | HUD |
 |---|---|
 | 1 left, 20 end of road left | left |
-| 49 slight left | left, text "Slight left" |
-| 13 keep left, 22 highway exit left, 52 change highway left | left, text "Keep left" |
+| 49 slight left | straight, with `<-` in front of the street |
+| 13 keep left, 22 highway exit left, 52 change highway left | left, with `<-` in front of the street |
 | 2 right, 21 end of road right | right |
 | 50 slight right, 53 change highway right | slight right |
 | 14 keep right, 23 highway exit right, 8 off ramp | keep right |

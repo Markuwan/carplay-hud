@@ -19,5 +19,8 @@ CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=185
 
 CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
 
-# 1 ms ticks: the HUD link waits 15 ms and 50 ms between writes
+# 1 ms ticks: the HUD link waits a few ms between writes
 CONFIG_FREERTOS_HZ=1000
+
+# With room for the recorder (main/recorder.h)
+CONFIG_PARTITION_TABLE_CUSTOM=y

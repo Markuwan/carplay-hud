@@ -26,6 +26,7 @@
 #include "hudalert.h"
 #include "hudlang.h"
 #include "hudroute.h"
+#include "recorder.h"
 #include "wyhud.h"
 
 #define DEVICE_NAME CONFIG_HUD_NAME
@@ -40,6 +41,7 @@ struct alert {
     uint32_t uid;
     uint32_t camera_m;   // speed camera distance for the HUD icon, 0 = none
     char text[WYHUD_TEXT_MAX * 2];
+    char blitzer[ANCS_MESSAGE_MAX + 1];  // the message of a Blitzer app for the recorder, else ""
 };
 static QueueHandle_t alerts;
 
@@ -59,6 +61,7 @@ static void on_notif(uint8_t category, uint8_t flags, const struct ancs_notif *n
     struct alert a = {.uid = n->uid,
                       .show_ms = hudalert_show_ms(category, n),
                       .camera_m = hudalert_camera_m(n)};
+    if (hudalert_is_blitzer(n)) snprintf(a.blitzer, sizeof(a.blitzer), "%s", n->message[0] ? n->message : n->title);
     if (hudalert_text(category, n, a.text, sizeof(a.text))) {
         ESP_LOGI(TAG, "  -> HUD text '%s' for up to %lu s, camera %lu m", a.text,
                  (unsigned long)a.show_ms / 1000, (unsigned long)a.camera_m);
@@ -165,13 +168,18 @@ static void display_task(void *arg)
                 shown = a;
                 alert_on = true;
                 alert_until = xTaskGetTickCount() + pdMS_TO_TICKS(a.show_ms);
+                if (a.blitzer[0])
+                    recorder_add("warning %lu '%s', camera %lu m, up to %lu s", (unsigned long)a.uid, a.blitzer,
+                                 (unsigned long)a.camera_m, (unsigned long)a.show_ms / 1000);
             } else if (alert_on && a.uid == shown.uid) {
                 ESP_LOGI(TAG, "alert '%s' removed on the iPhone", shown.text);
+                if (shown.blitzer[0]) recorder_add("warning %lu removed on the iPhone", (unsigned long)a.uid);
                 alert_on = false;
             }
         }
         if (alert_on && (int32_t)(alert_until - xTaskGetTickCount()) <= 0) {
             ESP_LOGI(TAG, "alert '%s' ended by time", shown.text);
+            if (shown.blitzer[0]) recorder_add("warning %lu ended by time", (unsigned long)shown.uid);
             alert_on = false;
         }
 
@@ -200,12 +208,17 @@ static void display_task(void *arg)
 
         bool ready = hud_link_ready();
         if (ready && !was_ready) hudframes_connected(&sender, now_ms());
+        if (ready != was_ready) recorder_add("HUD %s", ready ? "connected" : "gone");
         was_ready = ready;
         if (!ready) continue;
         unsigned due = hudframes_due(&sender, &f, live, now_ms());
         for (int i = 0; i < HUDCMD_SLOTS; i++) {
             // If the queue is full, the slot stays due and goes out in the next round.
-            if ((due >> i & 1) && hud_link_send(f.pkt[i], f.len[i])) hudframes_sent(&sender, &f, i);
+            if (!(due >> i & 1) || !hud_link_send(f.pkt[i], f.len[i])) continue;
+            if (i == HUDCMD_SLOT_CAMERA && console_mode() == CONSOLE_ROUTE &&
+                memcmp(f.pkt[i], sender.last.pkt[i], f.len[i]) != 0)
+                recorder_add("to the HUD: camera %s", alert_on && shown.camera_m ? "on" : "off");
+            hudframes_sent(&sender, &f, i);
         }
     }
 }
@@ -264,6 +277,7 @@ void app_main(void)
     ESP_ERROR_CHECK(ble_svc_gap_device_name_set(DEVICE_NAME));
     ble_store_config_init();
 
+    recorder_init();
     alerts = xQueueCreate(4, sizeof(struct alert));
     route_lock = xSemaphoreCreateMutex();
     hudroute_init(&route);

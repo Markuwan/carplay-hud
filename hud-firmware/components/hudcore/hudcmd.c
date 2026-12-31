@@ -123,6 +123,7 @@ int hudcmd_parse(const char *line, struct hudcmd *c)
         memcpy(c->password, pw, pn);
         return c->kind = HUDCMD_WIFI;
     }
+    if ((r = word(s, "record")) && !*r) return c->kind = HUDCMD_RECORD;
     if ((r = word(s, "help")) && !*r) return c->kind = HUDCMD_HELP;
     return HUDCMD_ERROR;
 }

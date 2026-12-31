@@ -6,6 +6,7 @@
 #include "ancs.h"
 #include "ancs_batch.h"
 #include "hudalert.h"
+#include "hudrec.h"
 #include "hudcmd.h"
 #include "hudlang.h"
 #include "hudnav.h"
@@ -192,6 +193,27 @@ static void test_blitzer(void)
                 "Mobiler Blitzer" BUL "70 km/h" BUL "300 Meter", "Mobil 70 km/h");
     check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO", "Fester Blitzerturm" BUL "80 m",
                 "Fester Blitzerturm");
+    // A camera in a trailer. With a three-digit speed it is exactly the 20 characters of the HUD.
+    const char *trailer[] = {"Blitzer-Anh\xc3\xa4nger", "Blitzer Anh\xc3\xa4nger", "Blitzeranh\xc3\xa4nger",
+                             "Blitzer-Anha\xcc\x88nger"};
+    for (int i = 0; i < 4; i++) {
+        char m[100];
+        snprintf(m, sizeof(m), "%s" BUL "50 km/h" BUL "150 Meter", trailer[i]);
+        check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO", m, "Blitzer-Anh 50 km/h");
+        CHECK(camera_m(BLITZER, "Blitzer.de PRO", m) == 150);
+    }
+    check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO",
+                "Blitzer-Anh\xc3\xa4nger" BUL "100 km/h" BUL "150 Meter", "Blitzer-Anh 100 km/h");
+    check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO",
+                "Blitzer-Anh\xc3\xa4nger" BUL "150 Meter", "Blitzer-Anh");
+    check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO",
+                "Blitzer-Anh\xc3\xa4nger" BUL "50 km/h", "! Blitzer-Anh 50 km/h");
+    check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO",
+                "Anh\xc3\xa4nger auf der Fahrbahn" BUL "300 Meter", "Anhaenger auf der Fahrbahn");
+    CHECK(strlen("Blitzer-Anh 100 km/h") == WYHUD_TEXT_MAX);
+    // A jam keeps the camera symbol and its distance.
+    check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO", "Stau" BUL "1,0 km", "Stau");
+    CHECK(camera_m(BLITZER, "Blitzer.de PRO", "Stau" BUL "1,0 km") == 1000);
     check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO", "Stauende", "! Stauende");
     check_alert(ANCS_CAT_LOCATION, BLITZER, "Blitzer.de PRO", "Gefahr" BUL "Stau", "! Gefahr Stau");
 
@@ -258,6 +280,7 @@ static void test_hudcmd(void)
     CHECK(hudcmd_parse("demo off", &c) == HUDCMD_DEMO_OFF);
     CHECK(hudcmd_parse("demo on", &c) == HUDCMD_DEMO_ON);
     CHECK(hudcmd_parse("help", &c) == HUDCMD_HELP);
+    CHECK(hudcmd_parse("record", &c) == HUDCMD_RECORD);
     CHECK(hudcmd_parse("blitzer Fester Blitzer 50 km/h", &c) == HUDCMD_BLITZER &&
           strcmp(c.arg, "Fester Blitzer 50 km/h") == 0);
     CHECK(hudcmd_parse("blitzer", &c) == HUDCMD_BLITZER && c.arg[0] == 0);
@@ -336,7 +359,7 @@ static void test_hudnav(void)
 {
     // Icons, per the table in docs/hud-protocol.md.
     CHECK(hudnav_icon(1, 0) == WYHUD_ICON_LEFT);
-    CHECK(hudnav_icon(49, 0) == WYHUD_ICON_LEFT);
+    CHECK(hudnav_icon(49, 0) == WYHUD_ICON_STRAIGHT);
     CHECK(hudnav_icon(52, 0) == WYHUD_ICON_LEFT);
     CHECK(hudnav_icon(2, 0) == WYHUD_ICON_RIGHT);
     CHECK(hudnav_icon(21, 0) == WYHUD_ICON_RIGHT);
@@ -493,7 +516,7 @@ static void test_hudroute(void)
     CHECK(!strcmp(hudroute_view(&r, t + 299)->text, EXIT2));
     v = hudroute_view(&r, t + 300);
     CHECK(v->icon == WYHUD_ICON_LEFT);
-    CHECK(!strcmp(v->text, TXT_KEEP_LEFT " Hauptstrasse"));  // no road name: the current one
+    CHECK(!strcmp(v->text, TXT_BEAR_LEFT " Hauptstrasse"));  // no road name: the current one
 
     // Silent app, but the dongle is alive: the turn stays.
     for (int i = 0; i < 24; i++) hudroute_message(&r, NULL, 0, t += 5000);
@@ -599,8 +622,8 @@ static void test_hudroute_hint(void)
 {
     static struct hudroute r;
     const struct { uint8_t type; const char *text; } want[] = {
-        {49, TXT_SLIGHT_LEFT " Hafenweg"}, {13, TXT_KEEP_LEFT " Hafenweg"},
-        {22, TXT_KEEP_LEFT " Hafenweg"}, {52, TXT_KEEP_LEFT " Hafenweg"},
+        {49, TXT_BEAR_LEFT " Hafenweg"}, {13, TXT_BEAR_LEFT " Hafenweg"},
+        {22, TXT_BEAR_LEFT " Hafenweg"}, {52, TXT_BEAR_LEFT " Hafenweg"},
         {1, "Hafenweg"}, {20, "Hafenweg"}, {47, "Hafenweg"},
         {50, "Hafenweg"}};
     for (size_t i = 0; i < sizeof(want) / sizeof(want[0]); i++) {
@@ -608,8 +631,9 @@ static void test_hudroute_hint(void)
         give_turn(&r, 0, want[i].type, "Hafenweg", 1000);
         give_update(&r, 1, 0, -1, 300, 1000);
         CHECK(!strcmp(hudroute_view(&r, 1000)->text, want[i].text));
+        if (want[i].type == 49) CHECK(hudroute_view(&r, 1000)->icon == WYHUD_ICON_STRAIGHT && hudroute_view(&r, 1000)->meters == 300);
     }
-    // Without a distance the arrow is straight, so no hint either.
+    // Without a distance no turn is shown, so no hint either.
     hudroute_init(&r);
     give_turn(&r, 0, 49, "Hafenweg", 1000);
     give_update(&r, 1, 0, -1, -1, 1000);
@@ -675,6 +699,75 @@ static void test_hudframes(void)
     CHECK(due == (1u << HUDCMD_SLOT_TURN | 1u << HUDCMD_SLOT_TRIP | 1u << HUDCMD_SLOT_TEXT));
 }
 
+// ---- recorder, on flash in RAM: writing can only clear bits ----
+
+static uint8_t rec_mem[3 * HUDREC_SECTOR];
+static char rec_out[sizeof(rec_mem) + 1];
+static size_t rec_len;
+
+static int rec_read(size_t off, void *to, size_t n)
+{
+    memcpy(to, rec_mem + off, n);
+    return 0;
+}
+
+static int rec_write(size_t off, const void *from, size_t n)
+{
+    CHECK(off + n <= sizeof(rec_mem));
+    for (size_t i = 0; i < n; i++) rec_mem[off + i] &= ((const uint8_t *)from)[i];
+    return 0;
+}
+
+static int rec_erase(size_t off)
+{
+    memset(rec_mem + off, 0xFF, HUDREC_SECTOR);
+    return 0;
+}
+
+static void rec_take(const char *text, size_t n)
+{
+    memcpy(rec_out + rec_len, text, n);
+    rec_len += n;
+    rec_out[rec_len] = 0;
+}
+
+static const char *rec_dump(const struct hudrec *r)
+{
+    rec_len = 0;
+    rec_out[0] = 0;
+    hudrec_dump(r, rec_take);
+    return rec_out;
+}
+
+static void test_hudrec(void)
+{
+    static const struct hudrec_flash flash = {3, rec_read, rec_write, rec_erase};
+    struct hudrec r;
+    memset(rec_mem, 0x5A, sizeof(rec_mem));  // what another firmware left there
+    hudrec_open(&r, &flash);
+    CHECK(strcmp(rec_dump(&r), "") == 0);
+    CHECK(hudrec_add(&r, "one") == 0 && hudrec_add(&r, "z\xc3\xb6lf") == 0);
+    hudrec_open(&r, &flash);  // after a restart
+    CHECK(strcmp(rec_dump(&r), "\none\nz\xc3\xb6lf") == 0);
+    rec_write(r.sector * HUDREC_SECTOR + r.pos, "\ncut o", 6);  // power lost while writing
+    hudrec_open(&r, &flash);
+    hudrec_add(&r, "next");
+    CHECK(strcmp(rec_dump(&r), "\none\nz\xc3\xb6lf\ncut o\nnext") == 0);
+
+    // Several times around, with a restart after each line: the newest lines are all there, in order.
+    char line[40];
+    for (int i = 0; i < 2000; i++) {
+        snprintf(line, sizeof(line), "line %d of the recorder", i);
+        hudrec_open(&r, &flash);
+        CHECK(hudrec_add(&r, line) == 0);
+    }
+    const char *s = rec_dump(&r);
+    int first, n = 0, v;
+    CHECK(sscanf(s, "\nline %d", &first) == 1 && first > 1000 && first < 1800);
+    for (; (s = strstr(s, "\nline ")) != NULL; s++, n++) CHECK(sscanf(s, "\nline %d", &v) == 1 && v == first + n);
+    CHECK(first + n == 2000);
+}
+
 int main(void)
 {
     test_wyhud();
@@ -690,6 +783,7 @@ int main(void)
     test_hudroute_hint();
     test_hudroute_reconnect();
     test_hudframes();
+    test_hudrec();
     if (failures) {
         printf("%d check(s) failed\n", failures);
         return 1;

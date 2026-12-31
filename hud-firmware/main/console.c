@@ -12,6 +12,7 @@
 #include "dongle_link.h"
 #include "hud_link.h"
 #include "hudcmd.h"
+#include "recorder.h"
 
 #define CMD_LINE_MAX 200
 #define FAKE_UID_BASE 0xFFFF0000u  // far above the iPhone's notification IDs
@@ -35,7 +36,8 @@ static const char HELP[] =
     "  text WORDS                text line\n"
     "  cam METERS                speed camera, 0 = off\n"
     "  lanes L S S R* ...        S L R U SR or 0-15, * = recommended\n"
-    "  blitzer MESSAGE           fake Blitzer notification, no MESSAGE = remove it\n";
+    "  blitzer MESSAGE           fake Blitzer notification, no MESSAGE = remove it\n"
+    "  record                    print the recorded Blitzer warnings\n";
 
 enum console_mode console_mode(void)
 {
@@ -95,6 +97,9 @@ static void run(const char *line)
     case HUDCMD_BLITZER:
         ESP_LOGI(TAG, "fake Blitzer %s", c.arg[0] ? "notification" : "removed");
         fake_blitzer(c.arg);
+        break;
+    case HUDCMD_RECORD:
+        recorder_print();
         break;
     case HUDCMD_HELP:
         printf("%s", HELP);

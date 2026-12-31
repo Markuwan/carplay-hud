@@ -15,6 +15,9 @@
 
 #include "ancs.h"
 
+// Returns 1 if a Blitzer app sent it.
+int hudalert_is_blitzer(const struct ancs_notif *n);
+
 // Returns 1 and writes ASCII text to out if the notification should be shown.
 int hudalert_text(uint8_t category, const struct ancs_notif *n, char *out, size_t cap);
 

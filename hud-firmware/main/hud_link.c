@@ -9,6 +9,7 @@
 #include "freertos/task.h"
 #include "host/ble_hs.h"
 
+#include "recorder.h"
 #include "wyhud.h"
 
 static const char *TAG = "hud";
@@ -20,6 +21,9 @@ static const ble_uuid128_t WRITE_UUID = BLE_UUID128_INIT(
     0x00, 0x96, 0x12, 0x16, 0x54, 0x92, 0x75, 0xb5, 0xa2, 0x45, 0xfd, 0xab, 0x39, 0xc4, 0x4b, 0xd4);
 
 #define LINK_MTU 80  // ClearHUD asks for 80 and sizes chunks from it; we do the same
+// After each packet. With ClearHUD's 15 ms our HUD often missed the camera packet right after a
+// text (seen 2026-12-31), again at every refresh.
+#define PACKET_GAP_MS 100
 
 struct pkt {
     uint8_t len;
@@ -133,12 +137,14 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
 static void sender_task(void *arg)
 {
     struct pkt p;
+    bool failing = false;  // record only the first of a row
     for (;;) {
         xQueueReceive(queue, &p, portMAX_DELAY);
         if (!ready) continue;
         size_t chunk = (mtu < LINK_MTU ? mtu : LINK_MTU) - 3;
         if (chunk < 20) chunk = 20;
         ESP_LOGD(TAG, "tx %.*s", p.len, p.data);
+        bool failed = false;
         for (size_t i = 0; i < p.len; i += chunk) {
             size_t n = p.len - i < chunk ? p.len - i : chunk;
             int rc, tries = 0;
@@ -148,18 +154,22 @@ static void sender_task(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(20));
             if (rc) {
                 ESP_LOGW(TAG, "write failed rc=%d", rc);
+                if (!failing) recorder_add("write to the HUD failed, rc %d", rc);
+                failed = true;
                 break;
             }
             if (i + n < p.len) vTaskDelay(pdMS_TO_TICKS(50));
         }
-        vTaskDelay(pdMS_TO_TICKS(15));
+        if (failing && !failed) recorder_add("writing to the HUD works again");
+        failing = failed;
+        vTaskDelay(pdMS_TO_TICKS(PACKET_GAP_MS));
     }
 }
 
 void hud_link_init(void)
 {
     queue = xQueueCreate(8, sizeof(struct pkt));
-    xTaskCreate(sender_task, "hud_tx", 3072, NULL, 5, NULL);
+    xTaskCreate(sender_task, "hud_tx", 4096, NULL, 5, NULL);
 }
 
 void hud_link_start(uint8_t own_addr_type)

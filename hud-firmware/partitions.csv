@@ -1,0 +1,6 @@
+# The first three are the same as in ESP-IDF's "single factory app (large)", so an update keeps the pairing.
+# Name,   Type, SubType, Offset, Size
+nvs,      data, nvs,     ,       0x6000
+phy_init, data, phy,     ,       0x1000
+factory,  app,  factory, ,       1500K
+record,   data, 0x40,    ,       64K

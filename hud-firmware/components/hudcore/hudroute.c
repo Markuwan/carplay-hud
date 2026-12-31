@@ -218,7 +218,7 @@ static void build(struct hudroute *r, struct hudroute_view *v)
     int exit = t ? hudnav_roundabout_exit(t->type) : 0;
     if (exit) snprintf(v->text, sizeof(v->text), TXT_ROUNDABOUT, exit);
     else hudtext_ascii(t && t->road[0] ? t->road : r->road, v->text, sizeof(v->text));
-    const char *hint = v->icon == WYHUD_ICON_LEFT ? hudnav_hint(t->type) : "";
+    const char *hint = t && r->meters != HUDNAV_NONE_U32 ? hudnav_hint(t->type) : "";
     if (*hint) {
         char road[sizeof(v->text)];
         memcpy(road, v->text, sizeof(road));

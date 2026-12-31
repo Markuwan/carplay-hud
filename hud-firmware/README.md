@@ -46,9 +46,16 @@ wifi NAME PASSWORD       the dongle's Wi-Fi; no spaces in the name
 turn 2 300               symbol 2 (left), 300 m; optional third number: the turn after it
 text Hello               text line
 cam 300                  camera symbol, 300 m; cam 0 removes it
+record                   print the recorded Blitzer.de warnings
 lanes L* S S R           lanes: S L R U SR or 0-15, * = take this one; lanes 15 clears them
 trip 600 8000            10 min and 8 km left
 ```
+
+## Recorder
+
+With camera warnings on, the board keeps every Blitzer.de message and what it sent to the HUD for it, and when the HUD
+was gone. It survives unplugging and holds 60 KB; then the oldest lines go. `record` prints it. The number in front is
+the seconds since the last `start`. Calls and other notifications are not recorded.
 
 ## Layout
 
