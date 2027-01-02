@@ -39,8 +39,8 @@ passes them on to an ESP32, which translates them for the HUD. More in
 
 | Part | Details |
 |---|---|
-| CarPlay dongle | Carlinkit "Calin Mini Ultra 1" (chip Ingenic X1600EN, 16 MB flash), firmware `202610131040CA` |
-| Head-up display | "C1 Navigation" type, used with the WiiYii app; its Bluetooth name starts with `WYHUD` |
+| CarPlay dongle | Carlinkit "Calin Mini Ultra 1" (chip Ingenic X1600EN, 16 MB flash), firmware `202610131040CA` (For Example: https://de.aliexpress.com/item/1005004949395175.html?spm=a2g0o.order_list.order_list_main.5.764e5c5fpfPHdJ&gatewayAdapt=glo2deu) |
+| Head-up display | "C1 Navigation" type, used with the WiiYii app; its Bluetooth name starts with `WYHUD`(For Example: https://de.aliexpress.com/item/1005012079796605.html?spm=a2g0o.order_list.order_list_main.11.764e5c5fpfPHdJ&gatewayAdapt=glo2deu) Just look for similar ones on Aliexpress. They might be cheaper |
 | ESP32-C5 board | ours says `ESP32-C5-N16R8` (16 MB flash); chip revision 1.0 or later. It must be a C5: the dongle's Wi-Fi is 5 GHz only, and the usual ESP32 boards have only 2.4 GHz |
 | Power | 5 V USB for the ESP32 in the car |
 | iPhone | tested with iOS 27.2 |
